@@ -13,8 +13,8 @@ Wallet and payment processing API (accounts, balances, transfers), that is curre
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/SandroGabr/bank.git
-cd bank
+git clone https://github.com/SandroGabr/banking-application.git
+cd banking-application
 ```
 
 ### 2. Configure environment variables
