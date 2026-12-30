@@ -4,11 +4,18 @@ import { env } from "./config/env.js";
 const fastify = buildFastify(env);
 
 let isShuttingDown = false;
+let shutdownExitCode: 0 | 1 = 0;
 
-const shutdown = async (signal: NodeJS.Signals) => {
+const shutdown = async (signal: string, exitCode: 0 | 1) => {
+  if (exitCode === 1) {
+    shutdownExitCode = 1;
+  }
   if (isShuttingDown) {
-    fastify.log.warn("Received second signal. Forcing shutdown immediately.");
-    process.exit(1);
+    if (signal === "SIGINT" || signal === "SIGTERM") {
+      fastify.log.warn("Received second signal. Forcing shutdown immediately.");
+      process.exit(1);
+    }
+    return;
   }
 
   isShuttingDown = true;
@@ -28,7 +35,7 @@ const shutdown = async (signal: NodeJS.Signals) => {
     clearTimeout(timeout);
 
     fastify.log.info("Server shutdown complete.");
-    process.exit(0);
+    process.exit(shutdownExitCode);
   } catch (err) {
     clearTimeout(timeout);
 
@@ -38,8 +45,23 @@ const shutdown = async (signal: NodeJS.Signals) => {
 };
 
 // Register signal handlers before starting the server.
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT", 0));
+process.on("SIGTERM", () => shutdown("SIGTERM", 0));
+
+process.on("unhandledRejection", (error) => {
+  fastify.log.fatal(
+    { err: error },
+    "Unhandled promise rejection. Shutting down the server.",
+  );
+  shutdown("unhandledRejection", 1);
+});
+process.on("uncaughtException", (error) => {
+  fastify.log.fatal(
+    { err: error },
+    "Uncaught exception. Shutting down the server.",
+  );
+  shutdown("uncaughtException", 1);
+});
 
 // Start the server.
 const start = async () => {
