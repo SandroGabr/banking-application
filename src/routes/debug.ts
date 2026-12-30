@@ -11,6 +11,12 @@ export const debugPlugin: FastifyPluginAsync = async (fastify) => {
       };
     },
   );
+
+  fastify.get("/debug/unhandled", async () => {
+    Promise.reject(new Error("This is an unhandled rejection"));
+
+    return { success: true };
+  });
   fastify.get<{ Querystring: { ms?: string } }>(
     "/debug/block",
     async (request, reply) => {
